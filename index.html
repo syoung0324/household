@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🏡 可愛小屋・每月固定支出總計表</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Zen Maru Gothic (圓潤可愛手繪感) & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Zen Maru Gothic"', '"Inter"', 'sans-serif'],
+            num: ['"Inter"', '"Zen Maru Gothic"', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFFDF9',
+            apricot: '#FFF5EB',
+            apricotDark: '#FDE8D4',
+            coral: '#FF8A7A',
+            coralDark: '#F26D5B',
+            sage: '#7BB896',
+            sageLight: '#E8F5EE',
+            cocoa: '#5C4B43',
+            cocoaLight: '#8E7B72',
+            latte: '#E8DDD5',
+          },
+          boxShadow: {
+            soft: '0 6px 20px -4px rgba(92, 75, 67, 0.08)',
+            card: '0 3px 12px -2px rgba(92, 75, 67, 0.06)',
+            float: '0 8px 24px -4px rgba(255, 138, 122, 0.45)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* 手機觸控優化與自訂滾動條隱藏 */
+    body {
+      background-color: #F6F1EB;
+      color: #5C4B43;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* 手繪感虛線邊框 */
+    .dashed-cute {
+      border: 2px dashed #E8DDD5;
+    }
+    /* 彈出抽屜過渡動畫 */
+    .sheet-backdrop {
+      transition: opacity 0.25s ease;
+    }
+    .sheet-panel {
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    /* 勾選彈跳動畫 */
+    @keyframes popCheck {
+      0% { transform: scale(0.8); }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+    .animate-pop {
+      animation: popCheck 0.28s ease-out;
+    }
+    /* 慶祝微幅搖擺 */
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-4deg); }
+      75% { transform: rotate(4deg); }
+    }
+    .animate-wiggle {
+      animation: wiggle 0.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center">
+
+  <!-- 手機版置中主容器 (最大寬度 480px) -->
+  <div class="w-full max-w-[480px] bg-cream min-h-screen shadow-xl relative flex flex-col pb-28">
+
+    <!-- 頂部溫馨標題與月份導覽 -->
+    <header class="sticky top-0 z-20 bg-cream/95 backdrop-blur-md px-4 pt-3.5 pb-3 border-b border-latte/60">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-2xl shrink-0">🏡</span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-base sm:text-lg font-black tracking-tight text-cocoa leading-tight truncate">可愛小屋・固定支出</h1>
+            </div>
+            <!-- 雲端同步狀態膠囊 -->
+            <button id="syncStatusBadge" onclick="handleSyncBadgeClick()" class="mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-apricot text-cocoaLight border border-latte/80 transition active:scale-95">
+              <span id="syncStatusDot">🔄</span>
+              <span id="syncStatusText">連線雲端中...</span>
+            </button>
+          </div>
+        </div>
+        <!-- 右側功能按鈕群：共享代碼 & 對帳單 -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openFamilyModal()" class="flex items-center gap-1 bg-white hover:bg-apricot active:scale-95 transition text-cocoa font-bold text-xs px-2.5 py-2 rounded-full border border-latte shadow-sm" title="設定家庭共享帳本代碼">
+            <span>🏠</span>
+            <span id="headerFamilyCodeLabel" class="max-w-[68px] truncate">共享代碼</span>
+          </button>
+          <button onclick="openReportModal()" class="flex items-center gap-1 bg-apricot hover:bg-apricotDark active:scale-95 transition text-cocoa font-bold text-xs px-2.5 py-2 rounded-full border border-latte shadow-sm">
+            <span>📋</span>
+            <span>對帳單</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 月份切換器 & 複製上月 -->
+      <div class="flex items-center justify-between bg-apricot rounded-2xl p-1.5 border border-latte/70">
+        <button onclick="changeMonth(-1)" aria-label="上個月" class="w-10 h-10 flex items-center justify-center rounded-xl bg-white text-cocoa font-bold shadow-sm active:scale-90 transition">
+          ◀
+        </button>
+        <div class="flex flex-col items-center">
+          <span id="currentMonthLabel" class="text-base font-black text-cocoa tracking-wide">2026年 12月</span>
+          <button onclick="copyFromPrevMonth()" class="text-[11px] text-coralDark font-bold flex items-center gap-1 mt-0.5 hover:underline active:opacity-70">
+            <span>🪄 複製上月項目</span>
+          </button>
+        </div>
+        <button onclick="changeMonth(1)" aria-label="下個月" class="w-10 h-10 flex items-center justify-center rounded-xl bg-white text-cocoa font-bold shadow-sm active:scale-90 transition">
+          ▶
+        </button>
+      </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="px-4 pt-4 space-y-4 flex-1">
+
+      <!-- 總覽儀表板卡片 -->
+      <section class="bg-gradient-to-br from-[#FFF6EC] to-[#FFEDE2] rounded-3xl p-4 border-2 border-[#F8DFCE] shadow-soft relative overflow-hidden">
+        <!-- 裝飾圓點 -->
+        <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/40 pointer-events-none"></div>
+
+        <!-- 繳費進度條 -->
+        <div class="mb-3.5">
+          <div class="flex justify-between items-end mb-1.5">
+            <span id="progressStatusText" class="text-xs font-bold text-cocoa flex items-center gap-1">
+              <span>🌱 本月繳費進度</span>
+            </span>
+            <span id="progressCountText" class="text-xs font-black font-num text-coralDark">0 / 0 項 (0%)</span>
+          </div>
+          <div class="w-full h-3.5 bg-white/80 rounded-full p-0.5 border border-[#F3D5C3] overflow-hidden">
+            <div id="progressBarFill" class="h-full rounded-full bg-gradient-to-r from-coral to-sage transition-all duration-500 ease-out" style="width: 0%"></div>
+          </div>
+          <!-- 全部繳完慶祝橫幅 -->
+          <div id="celebrationBanner" class="hidden mt-2 bg-sageLight border border-sage/40 text-[#3B7A57] rounded-xl px-3 py-1.5 text-xs font-bold flex items-center justify-center gap-1.5">
+            <span class="text-base animate-wiggle">🎉</span>
+            <span>太棒啦！本月固定支出全部繳清囉！</span>
+          </div>
+        </div>
+
+        <!-- 四格核心數據 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <!-- 預計總支出 -->
+          <div class="bg-white/85 backdrop-blur-sm rounded-2xl p-3 border border-white">
+            <div class="text-[11px] font-bold text-cocoaLight mb-0.5">📝 預計總支出</div>
+            <div id="totalPlannedDisplay" class="text-lg font-black font-num text-cocoa truncate">NT$ 0</div>
+          </div>
+
+          <!-- 實際已支出/總計 -->
+          <div class="bg-white/85 backdrop-blur-sm rounded-2xl p-3 border border-white">
+            <div class="text-[11px] font-bold text-cocoaLight mb-0.5">💸 實際已繳金額</div>
+            <div id="totalActualPaidDisplay" class="text-lg font-black font-num text-sage truncate">NT$ 0</div>
+          </div>
+
+          <!-- 待繳剩餘預估 -->
+          <div class="bg-white/85 backdrop-blur-sm rounded-2xl p-3 border border-white">
+            <div class="text-[11px] font-bold text-cocoaLight mb-0.5">⏳ 待繳剩餘預估</div>
+            <div id="remainingPlannedDisplay" class="text-base font-black font-num text-coralDark truncate">NT$ 0</div>
+          </div>
+
+          <!-- 預計 vs 實際差額 -->
+          <div class="bg-white/85 backdrop-blur-sm rounded-2xl p-3 border border-white">
+            <div class="text-[11px] font-bold text-cocoaLight mb-0.5">⚖️ 預算差額</div>
+            <div id="diffDisplay" class="text-base font-black font-num text-cocoa truncate">NT$ 0</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 狀態與分類篩選列 -->
+      <section class="space-y-2.5">
+        <!-- 狀態切換 Tabs -->
+        <div class="grid grid-cols-3 gap-1.5 bg-apricot p-1 rounded-2xl border border-latte/60">
+          <button onclick="setStatusFilter('all')" id="statusTab-all" class="status-tab py-2 rounded-xl text-xs font-bold transition bg-white text-cocoa shadow-sm">
+            全部 (<span id="count-all">0</span>)
+          </button>
+          <button onclick="setStatusFilter('unpaid')" id="statusTab-unpaid" class="status-tab py-2 rounded-xl text-xs font-bold transition text-cocoaLight">
+            ⬜ 待繳 (<span id="count-unpaid">0</span>)
+          </button>
+          <button onclick="setStatusFilter('paid')" id="statusTab-paid" class="status-tab py-2 rounded-xl text-xs font-bold transition text-cocoaLight">
+            ✅ 已繳 (<span id="count-paid">0</span>)
+          </button>
+        </div>
+
+        <!-- 分類橫向滑動膠囊 -->
+        <div id="categoryFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <!-- 由 JS 動態生成 -->
+        </div>
+      </section>
+
+      <!-- 支出項目清單 -->
+      <section id="expenseListContainer" class="space-y-2.5 pb-4">
+        <!-- 由 JS 動態渲染卡片 -->
+      </section>
+
+    </main>
+
+    <!-- 底部懸浮「＋ 新增固定支出」按鈕 -->
+    <div class="fixed bottom-0 left-0 right-0 flex justify-center pointer-events-none z-20 pb-5 px-4">
+      <div class="w-full max-w-[480px] flex justify-end">
+        <button onclick="openItemModal()" class="pointer-events-auto flex items-center gap-2 bg-coral hover:bg-coralDark active:scale-95 transition text-white font-black text-sm px-5 py-3.5 rounded-full shadow-float">
+          <span class="text-lg leading-none">＋</span>
+          <span>新增固定支出</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast 輕提示訊息 -->
+    <div id="toastMsg" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-cocoa text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 flex items-center gap-1.5 whitespace-nowrap">
+      <span id="toastIcon">✨</span>
+      <span id="toastText">已儲存</span>
+    </div>
+
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 底部抽屜 1：新增 / 編輯支出項目 (Bottom Sheet) -->
+  <!-- ========================================== -->
+  <div id="itemModalBackdrop" onclick="closeItemModal()" class="fixed inset-0 bg-cocoa/40 backdrop-blur-[2px] z-40 hidden opacity-0 sheet-backdrop"></div>
+  <div id="itemModalSheet" class="fixed bottom-0 left-0 right-0 z-50 flex justify-center pointer-events-none translate-y-full sheet-panel">
+    <div class="w-full max-w-[480px] bg-cream rounded-t-3xl p-5 shadow-2xl border-t-2 border-latte pointer-events-auto max-h-[90vh] overflow-y-auto">
+      <!-- 拖曳指示條 -->
+      <div class="w-10 h-1.5 bg-latte rounded-full mx-auto mb-3"></div>
+
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="modalTitle" class="text-lg font-black text-cocoa">✏️ 編輯固定支出</h2>
+        <button onclick="closeItemModal()" class="w-8 h-8 rounded-full bg-apricot text-cocoaLight font-bold flex items-center justify-center active:scale-90">✕</button>
+      </div>
+
+      <form id="itemForm" onsubmit="saveItemForm(event)" class="space-y-3.5">
+        <input type="hidden" id="editItemId" />
+
+        <!-- 分類選擇 -->
+        <div>
+          <label class="block text-xs font-bold text-cocoaLight mb-1.5">選擇分類</label>
+          <div id="modalCategoryGrid" class="grid grid-cols-4 gap-1.5">
+            <!-- JS 動態生成 -->
+          </div>
+        </div>
+
+        <!-- 項目名稱 -->
+        <div>
+          <label for="inputName" class="block text-xs font-bold text-cocoaLight mb-1">支出項目名稱 *</label>
+          <input type="text" id="inputName" required placeholder="例如：房貸、電費、Netflix" class="w-full bg-white border-2 border-latte focus:border-coral rounded-2xl px-3.5 py-2.5 text-sm font-bold text-cocoa outline-none" />
+        </div>
+
+        <!-- 預計金額 & 實際金額 -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputPlanned" class="block text-xs font-bold text-cocoaLight mb-1">預計金額 (NT$)</label>
+            <input type="number" id="inputPlanned" inputmode="numeric" min="0" step="1" placeholder="0" class="w-full bg-white border-2 border-latte focus:border-coral rounded-2xl px-3.5 py-2.5 text-base font-black font-num text-cocoa outline-none" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="inputActual" class="text-xs font-bold text-cocoaLight">實際金額 (NT$)</label>
+              <button type="button" onclick="copyPlannedToActual()" class="text-[11px] font-bold text-coralDark bg-apricot px-2 py-0.5 rounded-full active:scale-95">
+                同預計 ✨
+              </button>
+            </div>
+            <input type="number" id="inputActual" inputmode="numeric" min="0" step="1" placeholder="未填預設同預計" class="w-full bg-white border-2 border-latte focus:border-sage rounded-2xl px-3.5 py-2.5 text-base font-black font-num text-sage outline-none" />
+          </div>
+        </div>
+
+        <!-- 扣款日 / 週期 & 繳費狀態 -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputDue" class="block text-xs font-bold text-cocoaLight mb-1">扣款日 / 週期</label>
+            <input type="text" id="inputDue" placeholder="例如：每月 5 日" class="w-full bg-white border-2 border-latte focus:border-coral rounded-2xl px-3.5 py-2.5 text-sm font-bold text-cocoa outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-cocoaLight mb-1">繳費狀態</label>
+            <button type="button" id="modalPaidToggle" onclick="toggleModalPaidState()" class="w-full py-2.5 px-3 rounded-2xl border-2 font-bold text-sm flex items-center justify-center gap-1.5 transition">
+              <!-- JS 更新樣式 -->
+            </button>
+          </div>
+        </div>
+
+        <!-- 備註 / 繳費方式 -->
+        <div>
+          <label for="inputNote" class="block text-xs font-bold text-cocoaLight mb-1">備註 / 繳費方式</label>
+          <input type="text" id="inputNote" placeholder="例如：銀行自動扣款、信用卡代扣" class="w-full bg-white border-2 border-latte focus:border-coral rounded-2xl px-3.5 py-2.5 text-sm font-medium text-cocoa outline-none" />
+        </div>
+
+        <!-- 底部按鈕列 -->
+        <div class="flex items-center gap-2.5 pt-2">
+          <button type="button" id="deleteItemBtn" onclick="confirmDeleteItem()" class="hidden px-4 py-3 rounded-2xl bg-[#FDECEC] text-[#D9534F] font-bold text-sm active:scale-95 transition">
+            🗑️ 刪除
+          </button>
+          <button type="submit" class="flex-1 py-3.5 rounded-2xl bg-coral hover:bg-coralDark text-white font-black text-sm shadow-md active:scale-98 transition">
+            💾 儲存這筆支出
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 底部抽屜 2：匯出 / 複製文字對帳報表 -->
+  <!-- ========================================== -->
+  <div id="reportModalBackdrop" onclick="closeReportModal()" class="fixed inset-0 bg-cocoa/40 backdrop-blur-[2px] z-40 hidden opacity-0 sheet-backdrop"></div>
+  <div id="reportModalSheet" class="fixed bottom-0 left-0 right-0 z-50 flex justify-center pointer-events-none translate-y-full sheet-panel">
+    <div class="w-full max-w-[480px] bg-cream rounded-t-3xl p-5 shadow-2xl border-t-2 border-latte pointer-events-auto max-h-[88vh] flex flex-col">
+      <div class="w-10 h-1.5 bg-latte rounded-full mx-auto mb-3"></div>
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-black text-cocoa">📋 本月對帳摘要報表</h2>
+        <button onclick="closeReportModal()" class="w-8 h-8 rounded-full bg-apricot text-cocoaLight font-bold flex items-center justify-center">✕</button>
+      </div>
+      <p class="text-xs text-cocoaLight mb-2">一鍵複製下方文字，可直接貼到 LINE 家庭群組或記事本分享給家人 💕</p>
+      <textarea id="reportTextArea" readonly rows="11" class="w-full bg-white border-2 border-latte rounded-2xl p-3 text-xs font-medium text-cocoa leading-relaxed outline-none resize-none mb-3"></textarea>
+      <button onclick="copyReportText()" class="w-full py-3.5 rounded-2xl bg-sage hover:opacity-95 text-white font-black text-sm shadow-md active:scale-98 transition flex items-center justify-center gap-2">
+        <span>📋 一鍵複製文字報表</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 底部抽屜 3：家庭共享帳本代碼 & 雲端說明 -->
+  <!-- ========================================== -->
+  <div id="familyModalBackdrop" onclick="closeFamilyModal()" class="fixed inset-0 bg-cocoa/40 backdrop-blur-[2px] z-40 hidden opacity-0 sheet-backdrop"></div>
+  <div id="familyModalSheet" class="fixed bottom-0 left-0 right-0 z-50 flex justify-center pointer-events-none translate-y-full sheet-panel">
+    <div class="w-full max-w-[480px] bg-cream rounded-t-3xl p-5 shadow-2xl border-t-2 border-latte pointer-events-auto max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="w-10 h-1.5 bg-latte rounded-full mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-black text-cocoa">🏠 家庭雲端共享設定</h2>
+        <button onclick="closeFamilyModal()" class="w-8 h-8 rounded-full bg-apricot text-cocoaLight font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="bg-apricot/80 border border-latte rounded-2xl p-3.5 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-cocoa">目前雲端連線狀態</span>
+          <span id="modalSyncDetailBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-cocoa border border-latte">連線中</span>
+        </div>
+        <p id="modalSyncDetailMsg" class="text-[11px] text-cocoaLight leading-relaxed">
+          輸入相同的「帳本代碼」，家人手機就能即時同步同一份每月固定支出清單！
+        </p>
+      </div>
+
+      <form onsubmit="saveFamilyCodeForm(event)" class="space-y-3">
+        <div>
+          <label for="inputFamilyCode" class="block text-xs font-bold text-cocoaLight mb-1">家庭帳本代碼（英文、數字或中文皆可）</label>
+          <div class="flex gap-2">
+            <input type="text" id="inputFamilyCode" required placeholder="例如：sweet-home" class="flex-1 bg-white border-2 border-latte focus:border-coral rounded-2xl px-3.5 py-2.5 text-sm font-black text-cocoa outline-none" />
+            <button type="submit" class="px-4 py-2.5 rounded-2xl bg-coral hover:bg-coralDark text-white font-black text-xs shadow-sm active:scale-95 transition shrink-0">
+              切換帳本
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <div class="pt-1 border-t border-latte/70 space-y-2">
+        <button type="button" onclick="copyShareLink()" class="w-full py-3 rounded-2xl bg-sageLight border border-sage/40 text-[#3B7A57] font-black text-xs active:scale-98 transition flex items-center justify-center gap-1.5">
+          <span>🔗 複製專屬共享連結（傳給家人點開即同步）</span>
+        </button>
+        <button type="button" onclick="forceSyncToCloud()" class="w-full py-2.5 rounded-2xl bg-white border border-latte text-cocoaLight font-bold text-xs active:scale-98 transition flex items-center justify-center gap-1.5">
+          <span>☁️ 手動將目前畫面資料上傳覆蓋雲端</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 自訂可愛確認對話框 (取代 confirm) -->
+  <!-- ========================================== -->
+  <div id="customConfirmOverlay" class="fixed inset-0 bg-cocoa/45 backdrop-blur-[2px] z-50 hidden items-center justify-center p-5">
+    <div class="bg-cream border-2 border-latte rounded-3xl p-5 max-w-[340px] w-full shadow-2xl text-center space-y-3">
+      <div id="confirmEmoji" class="text-3xl">🤔</div>
+      <h3 id="confirmTitle" class="text-base font-black text-cocoa">確定要執行嗎？</h3>
+      <p id="confirmDesc" class="text-xs text-cocoaLight leading-relaxed">說明文字</p>
+      <div class="grid grid-cols-2 gap-2.5 pt-2">
+        <button onclick="closeCustomConfirm(false)" class="py-2.5 rounded-2xl bg-apricot text-cocoa font-bold text-xs active:scale-95">先不要</button>
+        <button onclick="closeCustomConfirm(true)" class="py-2.5 rounded-2xl bg-coral text-white font-black text-xs active:scale-95">確定執行</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    // ==========================================
+    // 0. Firebase SDK 模組載入與初始化
+    // ==========================================
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDLPFl1YD6l_rz9cKy8KIBSVbQezXcA5NY",
+      authDomain: "household-d9312.firebaseapp.com",
+      projectId: "household-d9312",
+      storageBucket: "household-d9312.firebasestorage.app",
+      messagingSenderId: "445104483007",
+      appId: "1:445104483007:web:58592156beb37be7de340a"
+    };
+
+    let db = null;
+    let auth = null;
+    let unsubscribeMonthSnapshot = null;
+    let syncState = 'connecting'; // 'connecting' | 'synced' | 'offline'
+    let syncErrorMessage = '';
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      auth = getAuth(app);
+    } catch (err) {
+      console.error('Firebase 初始化失敗:', err);
+      syncState = 'offline';
+      syncErrorMessage = err.message || 'Firebase 初始化錯誤';
+    }
+
+    // ==========================================
+    // 1. 基礎設定與預設資料
+    // ==========================================
+    const STORAGE_KEY = 'cute_home_fixed_expenses_v1';
+    const FAMILY_CODE_KEY = 'cute_home_family_code_v1';
+
+    const CATEGORIES = [
+      { id: 'housing', emoji: '🏠', name: '居住安穩', color: 'bg-[#FFF0E6] text-[#C86D44]' },
+      { id: 'utilities', emoji: '⚡', name: '水電瓦斯', color: 'bg-[#FEF7E0] text-[#B78828]' },
+      { id: 'telecom', emoji: '📱', name: '通訊網路', color: 'bg-[#EBF4FF] text-[#4A7BB7]' },
+      { id: 'kids', emoji: '🧸', name: '育兒教育', color: 'bg-[#FDECF3] text-[#C25982]' },
+      { id: 'insurance', emoji: '🛡️', name: '保障儲蓄', color: 'bg-[#E8F5EE] text-[#3F825D]' },
+      { id: 'sub', emoji: '🎬', name: '訂閱會員', color: 'bg-[#F3EEFF] text-[#7356B8]' },
+      { id: 'other', emoji: '🐾', name: '其他固定', color: 'bg-[#F3EFEA] text-[#6E5D54]' },
+    ];
+
+    // 預設 13 項家用固定支出清單
+    const DEFAULT_ITEMS = [
+      { id: 'd1', category: 'housing', name: '房貸 / 房租', due: '每月 5 日', planned: 25000, actual: 25000, paid: false, note: '銀行自動扣款' },
+      { id: 'd2', category: 'housing', name: '社區管理費', due: '每月 10 日', planned: 2500, actual: 2500, paid: false, note: '季繳可除以 3 攤提' },
+      { id: 'd3', category: 'utilities', name: '電費（平均攤提）', due: '雙月帳單 ÷ 2', planned: 1500, actual: 1500, paid: false, note: '夏季電費建議多抓預算' },
+      { id: 'd4', category: 'utilities', name: '水費（平均攤提）', due: '雙月帳單 ÷ 2', planned: 350, actual: 350, paid: false, note: '行動支付 / 信用卡代扣' },
+      { id: 'd5', category: 'utilities', name: '天然氣 / 桶裝瓦斯', due: '每月 / 雙月', planned: 600, actual: 600, paid: false, note: '依實際帳單填寫' },
+      { id: 'd6', category: 'telecom', name: '家用光纖網路 / 第四台', due: '每月 15 日', planned: 999, actual: 999, paid: false, note: '信用卡自動扣款' },
+      { id: 'd7', category: 'telecom', name: '家人手機月租費（合計）', due: '每月 20 日', planned: 1399, actual: 1399, paid: false, note: '含夫妻 / 長輩 / 小孩門號' },
+      { id: 'd8', category: 'kids', name: '幼兒園 / 安親 / 才藝班', due: '每月 1 日', planned: 8000, actual: 8000, paid: false, note: '固定月費項目' },
+      { id: 'd9', category: 'insurance', name: '家庭保險費（月繳化）', due: '年繳 ÷ 12', planned: 4500, actual: 4500, paid: false, note: '壽險、醫療、車險攤提' },
+      { id: 'd10', category: 'insurance', name: '定期定額儲蓄 / 投資', due: '每月 6 日', planned: 6000, actual: 6000, paid: false, note: '發薪日隔天優先轉帳' },
+      { id: 'd11', category: 'sub', name: '影音串流（Netflix / Disney+）', due: '每月固定日', planned: 390, actual: 390, paid: false, note: '家庭共享方案' },
+      { id: 'd12', category: 'sub', name: '雲端空間 / 音樂 / 健身房', due: '每月固定日', planned: 240, actual: 240, paid: false, note: 'iCloud、Spotify 等' },
+      { id: 'd13', category: 'other', name: '停車位租金 / 交通月票', due: '每月 1 日', planned: 1200, actual: 1200, paid: false, note: 'TPASS 或車位月租' },
+    ];
+
+    // 應用程式狀態
+    let appData = {}; // 格式: { "2026-12": [ ...items ] }
+    let familyCode = 'sweet-home';
+    let currentYear = 2026;
+    let currentMonth = 12;
+    let statusFilter = 'all'; // 'all' | 'unpaid' | 'paid'
+    let categoryFilter = 'all'; // 'all' | categoryId
+    let modalSelectedCategory = 'housing';
+    let modalIsPaid = false;
+    let confirmCallback = null;
+    let isInitialLoadDone = false;
+
+    // ==========================================
+    // 2. 初始化、Firestore 即時監聽與儲存
+    // ==========================================
+    function sanitizeFamilyCode(code) {
+      const cleaned = (code || '').trim().replace(/[\/\\.#$\[\]]/g, '-');
+      return cleaned || 'sweet-home';
+    }
+
+    function updateSyncStatusUI(state, customMsg = '') {
+      syncState = state;
+      syncErrorMessage = customMsg;
+
+      const badge = document.getElementById('syncStatusBadge');
+      const dot = document.getElementById('syncStatusDot');
+      const text = document.getElementById('syncStatusText');
+      const modalBadge = document.getElementById('modalSyncDetailBadge');
+      const modalMsg = document.getElementById('modalSyncDetailMsg');
+
+      if (!badge) return;
+
+      if (state === 'synced') {
+        badge.className = 'mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sageLight text-[#3B7A57] border border-sage/40 transition active:scale-95';
+        dot.textContent = '☁️';
+        text.textContent = `已同步・${familyCode}`;
+        if (modalBadge) {
+          modalBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-sageLight text-[#3B7A57] border border-sage/40';
+          modalBadge.textContent = '☁️ 雲端即時同步中';
+        }
+        if (modalMsg) {
+          modalMsg.textContent = `已連線至 Firestore 專案 (household-d9312)，帳本代碼「${familyCode}」的任何變更都會即時同步到所有家人裝置！`;
+        }
+      } else if (state === 'connecting') {
+        badge.className = 'mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FEF7E0] text-[#B78828] border border-[#F3D99B] transition active:scale-95';
+        dot.textContent = '🔄';
+        text.textContent = '雲端同步中...';
+        if (modalBadge) {
+          modalBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#FEF7E0] text-[#B78828]';
+          modalBadge.textContent = '🔄 連線同步中...';
+        }
+      } else {
+        badge.className = 'mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FDECEC] text-[#D9534F] border border-[#F5C2C0] transition active:scale-95';
+        dot.textContent = '📴';
+        text.textContent = '離線/權限提示';
+        if (modalBadge) {
+          modalBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#FDECEC] text-[#D9534F]';
+          modalBadge.textContent = '📴 離線暫存模式';
+        }
+        if (modalMsg) {
+          modalMsg.textContent = `目前無法寫入雲端（${customMsg || '請確認網路或 Firebase Firestore 安全規則是否允許讀寫'}）。資料已安全儲存在本機，稍後可點擊下方手動同步。`;
+        }
+      }
+    }
+
+    function getMonthDocRef(y, m) {
+      const monthKey = getMonthKey(y, m);
+      return doc(db, 'households', familyCode, 'months', monthKey);
+    }
+
+    // 訂閱目前月份的 Firestore 即時快照
+    function subscribeToCurrentMonthCloud() {
+      if (!db) {
+        updateSyncStatusUI('offline', 'Firestore 尚未初始化');
+        return;
+      }
+
+      if (unsubscribeMonthSnapshot) {
+        unsubscribeMonthSnapshot();
+        unsubscribeMonthSnapshot = null;
+      }
+
+      updateSyncStatusUI('connecting');
+      const monthKey = getMonthKey(currentYear, currentMonth);
+      const docRef = getMonthDocRef(currentYear, currentMonth);
+
+      unsubscribeMonthSnapshot = onSnapshot(
+        docRef,
+        async (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            const cloudItems = Array.isArray(data.items) ? data.items : [];
+            appData[monthKey] = cloudItems;
+            saveToLocalStorage();
+            renderAll();
+            updateSyncStatusUI('synced');
+          } else {
+            // 雲端尚無此月份資料
+            const localItems = appData[monthKey];
+            if (localItems && localItems.length > 0) {
+              // 若本機已有資料（例如首次啟動載入預設清單），自動上傳建立雲端文件
+              await syncMonthToCloud(monthKey, localItems, true);
+            } else if (!isInitialLoadDone) {
+              // 第一次開啟且雲端與本機皆空，載入預設 13 項家用範本並上傳
+              const seeded = JSON.parse(JSON.stringify(DEFAULT_ITEMS)).map(item => ({
+                ...item,
+                id: generateId()
+              }));
+              appData[monthKey] = seeded;
+              saveToLocalStorage();
+              renderAll();
+              await syncMonthToCloud(monthKey, seeded, true);
+            } else {
+              // 切換到未來空白月份
+              appData[monthKey] = [];
+              saveToLocalStorage();
+              renderAll();
+              updateSyncStatusUI('synced');
+            }
+          }
+          isInitialLoadDone = true;
+        },
+        (error) => {
+          console.error('Firestore onSnapshot 錯誤:', error);
+          isInitialLoadDone = true;
+          const hint = error.code === 'permission-denied'
+            ? 'Firestore 權限拒絕 (permission-denied)，請在 Firebase Console 將規則設為測試模式或允許讀寫'
+            : (error.message || '連線異常');
+          updateSyncStatusUI('offline', hint);
+        }
+      );
+    }
+
+    // 將指定月份資料寫入 Firestore
+    async function syncMonthToCloud(monthKey, items, silent = false) {
+      saveToLocalStorage();
+      if (!db) return;
+
+      updateSyncStatusUI('connecting');
+      try {
+        const [yStr, mStr] = monthKey.split('-');
+        const docRef = getMonthDocRef(Number(yStr), Number(mStr));
+        await setDoc(docRef, {
+          familyCode,
+          monthKey,
+          items,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        updateSyncStatusUI('synced');
+      } catch (error) {
+        console.error('寫入 Firestore 失敗:', error);
+        const hint = error.code === 'permission-denied'
+          ? 'Firestore 權限不足，請檢查 Firebase Console 的 Firestore Rules'
+          : (error.message || '寫入失敗');
+        updateSyncStatusUI('offline', hint);
+        if (!silent) {
+          showToast('📴', '已存於本機（雲端權限或網路異常）');
+        }
+      }
+    }
+
+    async function initApp() {
+      // 1. 解析 URL 參數 (?home=xxx) 或讀取本機儲存的家庭代碼
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlHome = urlParams.get('home');
+      if (urlHome) {
+        familyCode = sanitizeFamilyCode(urlHome);
+        localStorage.setItem(FAMILY_CODE_KEY, familyCode);
+      } else {
+        const savedCode = localStorage.getItem(FAMILY_CODE_KEY);
+        if (savedCode) {
+          familyCode = sanitizeFamilyCode(savedCode);
+        }
+      }
+      document.getElementById('headerFamilyCodeLabel').textContent = familyCode;
+
+      // 2. 設定預設年月
+      const now = new Date();
+      if (now.getFullYear() >= 2024) {
+        currentYear = now.getFullYear();
+        currentMonth = now.getMonth() + 1;
+      }
+
+      // 3. 先載入本機快取讓畫面秒開不白屏
+      loadFromLocalStorage();
+      const key = getMonthKey(currentYear, currentMonth);
+      if (!appData[key]) {
+        appData[key] = JSON.parse(JSON.stringify(DEFAULT_ITEMS)).map(item => ({
+          ...item,
+          id: generateId()
+        }));
+        saveToLocalStorage();
+      }
+
+      renderCategoryFilterBar();
+      renderModalCategoryGrid();
+      renderAll();
+
+      // 4. 嘗試匿名登入（若 Firebase Auth 有開啟匿名登入可通過嚴格規則；未開啟則直接連線 Firestore）
+      if (auth) {
+        try {
+          await signInAnonymously(auth);
+        } catch (authErr) {
+          // 若未啟用 Anonymous Auth，仍可繼續嘗試公開/測試模式的 Firestore 讀寫
+          console.info('匿名登入略過:', authErr.code);
+        }
+      }
+
+      // 5. 啟動 Firestore 即時監聽
+      subscribeToCurrentMonthCloud();
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(`${STORAGE_KEY}_${familyCode}`);
+        if (raw) {
+          appData = JSON.parse(raw);
+        } else {
+          // 相容舊版單機儲存鍵值
+          const legacyRaw = localStorage.getItem(STORAGE_KEY);
+          appData = legacyRaw ? JSON.parse(legacyRaw) : {};
+        }
+      } catch (e) {
+        console.error('讀取本機快取失敗:', e);
+        appData = {};
+      }
+    }
+
+    function saveToLocalStorage() {
+      try {
+        localStorage.setItem(`${STORAGE_KEY}_${familyCode}`, JSON.stringify(appData));
+      } catch (e) {
+        console.warn('本機儲存空間已滿');
+      }
+    }
+
+    // 統一儲存入口：同時存本機並同步至 Firestore
+    function saveCurrentMonthData() {
+      const key = getMonthKey(currentYear, currentMonth);
+      const items = getCurrentItems();
+      syncMonthToCloud(key, items, false);
+    }
+
+    function getMonthKey(y, m) {
+      return `${y}-${String(m).padStart(2, '0')}`;
+    }
+
+    function generateId() {
+      return 'item_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 6);
+    }
+
+    function getCurrentItems() {
+      const key = getMonthKey(currentYear, currentMonth);
+      if (!appData[key]) {
+        appData[key] = [];
+      }
+      return appData[key];
+    }
+
+    function formatCurrency(num) {
+      const val = Number(num) || 0;
+      return 'NT$ ' + val.toLocaleString('zh-TW');
+    }
+
+    // ==========================================
+    // 3. 月份切換與「複製上月項目」
+    // ==========================================
+    function changeMonth(delta) {
+      currentMonth += delta;
+      if (currentMonth > 12) {
+        currentMonth = 1;
+        currentYear++;
+      } else if (currentMonth < 1) {
+        currentMonth = 12;
+        currentYear--;
+      }
+
+      renderAll();
+      // 切換月份時重新訂閱該月的 Firestore 文件
+      subscribeToCurrentMonthCloud();
+    }
+
+    async function copyFromPrevMonth() {
+      let prevY = currentYear;
+      let prevM = currentMonth - 1;
+      if (prevM < 1) {
+        prevM = 12;
+        prevY--;
+      }
+      const prevKey = getMonthKey(prevY, prevM);
+      let prevItems = appData[prevKey];
+
+      // 若本機快取沒有上月資料，嘗試向 Firestore 查詢上月文件
+      if ((!prevItems || prevItems.length === 0) && db) {
+        try {
+          const prevSnap = await getDoc(getMonthDocRef(prevY, prevM));
+          if (prevSnap.exists() && Array.isArray(prevSnap.data().items)) {
+            prevItems = prevSnap.data().items;
+            appData[prevKey] = prevItems;
+          }
+        } catch (e) {
+          console.warn('查詢上月雲端資料失敗:', e);
+        }
+      }
+
+      if (!prevItems || prevItems.length === 0) {
+        openCustomConfirm(
+          '🏡',
+          `上個月 (${prevY}年${prevM}月) 沒有紀錄`,
+          '要直接為本月載入「13項預設家用固定支出範本」並同步到雲端嗎？',
+          () => {
+            const currKey = getMonthKey(currentYear, currentMonth);
+            appData[currKey] = JSON.parse(JSON.stringify(DEFAULT_ITEMS)).map(item => ({
+              ...item,
+              id: generateId(),
+              paid: false
+            }));
+            saveCurrentMonthData();
+            renderAll();
+            showToast('🎉', '已載入預設家用固定清單！');
+          }
+        );
+        return;
+      }
+
+      const currItems = getCurrentItems();
+      const doCopy = () => {
+        const currKey = getMonthKey(currentYear, currentMonth);
+        appData[currKey] = prevItems.map(item => ({
+          ...item,
+          id: generateId(),
+          paid: false
+        }));
+        saveCurrentMonthData();
+        renderAll();
+        showToast('🪄', `已複製 ${prevM} 月的 ${prevItems.length} 項支出！`);
+      };
+
+      if (currItems.length > 0) {
+        openCustomConfirm(
+          '🪄',
+          '確定要覆蓋本月清單嗎？',
+          `將帶入 ${prevY}年${prevM}月 的 ${prevItems.length} 項固定支出（金額保留，狀態重置為待繳）並同步至雲端。`,
+          doCopy
+        );
+      } else {
+        doCopy();
+      }
+    }
+
+    // ==========================================
+    // 4. 畫面渲染與儀表板計算
+    // ==========================================
+    function renderAll() {
+      document.getElementById('currentMonthLabel').textContent = `${currentYear}年 ${currentMonth}月`;
+      renderDashboard();
+      renderExpenseList();
+    }
+
+    function renderDashboard() {
+      const items = getCurrentItems();
+      const totalCount = items.length;
+      const paidItems = items.filter(i => i.paid);
+      const unpaidItems = items.filter(i => !i.paid);
+      const paidCount = paidItems.length;
+
+      // 計算金額
+      const totalPlanned = items.reduce((sum, i) => sum + (Number(i.planned) || 0), 0);
+      const totalActualPaid = paidItems.reduce((sum, i) => sum + (Number(i.actual) || 0), 0);
+      const remainingPlanned = unpaidItems.reduce((sum, i) => sum + (Number(i.planned) || 0), 0);
+
+      // 預算差額：已繳項目的 (預計 - 實際) 總和，正數代表省下，負數代表超支
+      const paidPlannedSum = paidItems.reduce((sum, i) => sum + (Number(i.planned) || 0), 0);
+      const diff = paidPlannedSum - totalActualPaid;
+
+      // 更新數字顯示
+      document.getElementById('totalPlannedDisplay').textContent = formatCurrency(totalPlanned);
+      document.getElementById('totalActualPaidDisplay').textContent = formatCurrency(totalActualPaid);
+      document.getElementById('remainingPlannedDisplay').textContent = formatCurrency(remainingPlanned);
+
+      const diffEl = document.getElementById('diffDisplay');
+      if (paidCount === 0) {
+        diffEl.textContent = 'NT$ 0';
+        diffEl.className = 'text-base font-black font-num text-cocoaLight truncate';
+      } else if (diff > 0) {
+        diffEl.textContent = `省下 ${formatCurrency(diff)}`;
+        diffEl.className = 'text-base font-black font-num text-sage truncate';
+      } else if (diff < 0) {
+        diffEl.textContent = `超支 ${formatCurrency(Math.abs(diff))}`;
+        diffEl.className = 'text-base font-black font-num text-[#E05252] truncate';
+      } else {
+        diffEl.textContent = '完美符合 ✨';
+        diffEl.className = 'text-base font-black font-num text-cocoa truncate';
+      }
+
+      // 更新進度條
+      const percent = totalCount === 0 ? 0 : Math.round((paidCount / totalCount) * 100);
+      document.getElementById('progressCountText').textContent = `${paidCount} / ${totalCount} 項 (${percent}%)`;
+      document.getElementById('progressBarFill').style.width = `${percent}%`;
+
+      const celebBanner = document.getElementById('celebrationBanner');
+      if (totalCount > 0 && paidCount === totalCount) {
+        celebBanner.classList.remove('hidden');
+      } else {
+        celebBanner.classList.add('hidden');
+      }
+
+      // 更新狀態數量標籤
+      document.getElementById('count-all').textContent = totalCount;
+      document.getElementById('count-unpaid').textContent = unpaidItems.length;
+      document.getElementById('count-paid').textContent = paidCount;
+    }
+
+    function renderCategoryFilterBar() {
+      const bar = document.getElementById('categoryFilterBar');
+      const allBtn = `
+        <button onclick="setCategoryFilter('all')" id="catFilter-all"
+          class="cat-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition border ${categoryFilter === 'all' ? 'bg-cocoa text-white border-cocoa shadow-sm' : 'bg-white text-cocoaLight border-latte'}">
+          ✨ 全部類別
+        </button>
+      `;
+      const catBtns = CATEGORIES.map(cat => `
+        <button onclick="setCategoryFilter('${cat.id}')" id="catFilter-${cat.id}"
+          class="cat-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition border ${categoryFilter === cat.id ? 'bg-cocoa text-white border-cocoa shadow-sm' : 'bg-white text-cocoaLight border-latte'}">
+          ${cat.emoji} ${cat.name}
+        </button>
+      `).join('');
+      bar.innerHTML = allBtn + catBtns;
+    }
+
+    function setStatusFilter(status) {
+      statusFilter = status;
+      ['all', 'unpaid', 'paid'].forEach(s => {
+        const btn = document.getElementById(`statusTab-${s}`);
+        if (s === status) {
+          btn.className = 'status-tab py-2 rounded-xl text-xs font-bold transition bg-white text-cocoa shadow-sm';
+        } else {
+          btn.className = 'status-tab py-2 rounded-xl text-xs font-bold transition text-cocoaLight';
+        }
+      });
+      renderExpenseList();
+    }
+
+    function setCategoryFilter(catId) {
+      categoryFilter = catId;
+      renderCategoryFilterBar();
+      renderExpenseList();
+    }
+
+    function renderExpenseList() {
+      const container = document.getElementById('expenseListContainer');
+      const items = getCurrentItems();
+
+      // 篩選項目
+      const filtered = items.filter(item => {
+        const matchStatus =
+          statusFilter === 'all' ||
+          (statusFilter === 'paid' && item.paid) ||
+          (statusFilter === 'unpaid' && !item.paid);
+        const matchCat = categoryFilter === 'all' || item.category === categoryFilter;
+        return matchStatus && matchCat;
+      });
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="dashed-cute rounded-3xl p-8 text-center bg-white/60 space-y-3">
+            <div class="text-4xl">📭</div>
+            <div class="text-sm font-black text-cocoa">${currentMonth}月還沒有固定支出項目喔！</div>
+            <p class="text-xs text-cocoaLight">你可以直接複製上個月的清單，或點擊右下角新增項目。</p>
+            <button onclick="copyFromPrevMonth()" class="inline-flex items-center gap-1.5 bg-coral text-white font-bold text-xs px-4 py-2.5 rounded-full shadow-sm active:scale-95">
+              <span>🪄 一鍵帶入上月 / 範本清單</span>
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="dashed-cute rounded-3xl p-7 text-center bg-white/60 space-y-2">
+            <div class="text-3xl">🔍</div>
+            <div class="text-sm font-bold text-cocoa">此篩選條件下沒有項目</div>
+            <button onclick="resetFilters()" class="text-xs font-bold text-coralDark underline">顯示全部項目</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const cat = CATEGORIES.find(c => c.id === item.category) || CATEGORIES[6];
+        const plannedVal = Number(item.planned) || 0;
+        const actualVal = Number(item.actual) || 0;
+        const isDiff = item.paid && actualVal !== plannedVal;
+
+        return `
+          <div class="group relative flex items-center gap-3 p-3.5 rounded-2xl border transition-all duration-200 ${
+            item.paid
+              ? 'bg-[#F7FAF8] border-sage/35 opacity-85'
+              : 'bg-white border-latte/80 shadow-card hover:border-coral/50'
+          }">
+            <!-- 左側大勾選圓鈕 -->
+            <button onclick="togglePaid('${item.id}')" aria-label="切換繳費狀態"
+              class="shrink-0 w-11 h-11 rounded-full flex items-center justify-center border-2 transition-all active:scale-90 ${
+                item.paid
+                  ? 'bg-sage border-sage text-white shadow-sm animate-pop'
+                  : 'bg-cream border-latte text-transparent hover:border-coral'
+              }">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+              </svg>
+            </button>
+
+            <!-- 中間與右側資訊區（點擊開啟編輯抽屜） -->
+            <div onclick="openItemModal('${item.id}')" class="flex-1 min-w-0 cursor-pointer select-none">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${cat.color}">
+                  <span>${cat.emoji}</span>
+                  <span>${cat.name}</span>
+                </span>
+                <span class="text-[11px] font-bold text-cocoaLight truncate">⏰ ${item.due || '每月固定'}</span>
+              </div>
+
+              <div class="flex items-baseline justify-between gap-2">
+                <h3 class="text-sm font-black truncate ${item.paid ? 'line-through text-cocoaLight' : 'text-cocoa'}">
+                  ${escapeHtml(item.name)}
+                </h3>
+                <div class="text-right shrink-0">
+                  <span class="text-base font-black font-num ${item.paid ? 'text-sage' : 'text-cocoa'}">
+                    ${formatCurrency(item.paid ? actualVal : plannedVal)}
+                  </span>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 mt-1">
+                <p class="text-[11px] text-cocoaLight truncate">
+                  ${item.note ? `📝 ${escapeHtml(item.note)}` : '點擊可編輯金額與備註'}
+                </p>
+                ${
+                  isDiff
+                    ? `<span class="text-[10px] font-bold font-num px-1.5 py-0.5 rounded bg-apricot text-cocoaLight shrink-0">預計 ${plannedVal.toLocaleString()}</span>`
+                    : item.paid
+                    ? `<span class="text-[10px] font-bold text-sage shrink-0">已繳清</span>`
+                    : `<span class="text-[10px] font-bold text-coralDark shrink-0">待繳</span>`
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function resetFilters() {
+      statusFilter = 'all';
+      categoryFilter = 'all';
+      setStatusFilter('all');
+      renderCategoryFilterBar();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // ==========================================
+    // 5. 快速勾選與底部編輯抽屜操作
+    // ==========================================
+    function togglePaid(itemId) {
+      const items = getCurrentItems();
+      const target = items.find(i => i.id === itemId);
+      if (!target) return;
+
+      target.paid = !target.paid;
+      // 若勾選已繳且實際金額尚未設定（為 0 且預計 > 0），自動帶入預計金額方便記錄
+      if (target.paid && (!target.actual || Number(target.actual) === 0) && Number(target.planned) > 0) {
+        target.actual = Number(target.planned);
+      }
+
+      saveCurrentMonthData();
+      renderAll();
+
+      if (target.paid) {
+        showToast('✅', `已繳清「${target.name}」`);
+      } else {
+        showToast('⬜', `已恢復為待繳`);
+      }
+    }
+
+    function renderModalCategoryGrid() {
+      const grid = document.getElementById('modalCategoryGrid');
+      grid.innerHTML = CATEGORIES.map(cat => `
+        <button type="button" onclick="selectModalCategory('${cat.id}')"
+          class="flex flex-col items-center justify-center py-2 px-1 rounded-2xl border-2 transition text-center ${
+            modalSelectedCategory === cat.id
+              ? 'border-coral bg-apricot text-cocoa font-black shadow-sm'
+              : 'border-latte/70 bg-white text-cocoaLight font-bold'
+          }">
+          <span class="text-base mb-0.5">${cat.emoji}</span>
+          <span class="text-[11px] leading-tight">${cat.name}</span>
+        </button>
+      `).join('');
+    }
+
+    function selectModalCategory(catId) {
+      modalSelectedCategory = catId;
+      renderModalCategoryGrid();
+    }
+
+    function updateModalPaidButton() {
+      const btn = document.getElementById('modalPaidToggle');
+      if (modalIsPaid) {
+        btn.className = 'w-full py-2.5 px-3 rounded-2xl border-2 border-sage bg-sageLight text-[#3B7A57] font-black text-sm flex items-center justify-center gap-1.5 transition';
+        btn.innerHTML = '<span>✅</span><span>已繳清</span>';
+      } else {
+        btn.className = 'w-full py-2.5 px-3 rounded-2xl border-2 border-latte bg-white text-cocoaLight font-bold text-sm flex items-center justify-center gap-1.5 transition';
+        btn.innerHTML = '<span>⬜</span><span>待繳中</span>';
+      }
+    }
+
+    function toggleModalPaidState() {
+      modalIsPaid = !modalIsPaid;
+      updateModalPaidButton();
+    }
+
+    function copyPlannedToActual() {
+      const planned = document.getElementById('inputPlanned').value;
+      document.getElementById('inputActual').value = planned;
+      showToast('✨', '已帶入預計金額');
+    }
+
+    function openItemModal(itemId = null) {
+      const backdrop = document.getElementById('itemModalBackdrop');
+      const sheet = document.getElementById('itemModalSheet');
+      const deleteBtn = document.getElementById('deleteItemBtn');
+
+      if (itemId) {
+        // 編輯模式
+        const item = getCurrentItems().find(i => i.id === itemId);
+        if (!item) return;
+
+        document.getElementById('modalTitle').textContent = '✏️ 編輯固定支出';
+        document.getElementById('editItemId').value = item.id;
+        modalSelectedCategory = item.category || 'housing';
+        document.getElementById('inputName').value = item.name;
+        document.getElementById('inputPlanned').value = item.planned;
+        document.getElementById('inputActual').value = item.actual;
+        document.getElementById('inputDue').value = item.due || '';
+        document.getElementById('inputNote').value = item.note || '';
+        modalIsPaid = !!item.paid;
+        deleteBtn.classList.remove('hidden');
+      } else {
+        // 新增模式
+        document.getElementById('modalTitle').textContent = '🌱 新增固定支出';
+        document.getElementById('editItemId').value = '';
+        modalSelectedCategory = categoryFilter !== 'all' ? categoryFilter : 'housing';
+        document.getElementById('inputName').value = '';
+        document.getElementById('inputPlanned').value = '';
+        document.getElementById('inputActual').value = '';
+        document.getElementById('inputDue').value = '每月 1 日';
+        document.getElementById('inputNote').value = '';
+        modalIsPaid = false;
+        deleteBtn.classList.add('hidden');
+      }
+
+      renderModalCategoryGrid();
+      updateModalPaidButton();
+
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        backdrop.classList.remove('opacity-0');
+        sheet.classList.remove('translate-y-full');
+      });
+    }
+
+    function closeItemModal() {
+      const backdrop = document.getElementById('itemModalBackdrop');
+      const sheet = document.getElementById('itemModalSheet');
+      backdrop.classList.add('opacity-0');
+      sheet.classList.add('translate-y-full');
+      setTimeout(() => {
+        backdrop.classList.add('hidden');
+      }, 280);
+    }
+
+    function saveItemForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('editItemId').value;
+      const name = document.getElementById('inputName').value.trim();
+      if (!name) return;
+
+      const planned = Math.max(0, Number(document.getElementById('inputPlanned').value) || 0);
+      const rawActual = document.getElementById('inputActual').value;
+      const actual = rawActual === '' ? planned : Math.max(0, Number(rawActual) || 0);
+      const due = document.getElementById('inputDue').value.trim() || '每月固定';
+      const note = document.getElementById('inputNote').value.trim();
+
+      const items = getCurrentItems();
+
+      if (id) {
+        const idx = items.findIndex(i => i.id === id);
+        if (idx !== -1) {
+          items[idx] = {
+            ...items[idx],
+            category: modalSelectedCategory,
+            name,
+            planned,
+            actual,
+            due,
+            note,
+            paid: modalIsPaid
+          };
+        }
+        showToast('💾', '已更新支出項目');
+      } else {
+        items.push({
+          id: generateId(),
+          category: modalSelectedCategory,
+          name,
+          planned,
+          actual,
+          due,
+          note,
+          paid: modalIsPaid
+        });
+        showToast('🎉', '已新增固定支出！');
+      }
+
+      saveCurrentMonthData();
+      renderAll();
+      closeItemModal();
+    }
+
+    function confirmDeleteItem() {
+      const id = document.getElementById('editItemId').value;
+      if (!id) return;
+
+      openCustomConfirm(
+        '🗑️',
+        '確定要刪除這筆固定支出嗎？',
+        '刪除後會同步更新雲端本月份的清單，不會影響其他月份紀錄喔。',
+        () => {
+          const key = getMonthKey(currentYear, currentMonth);
+          appData[key] = getCurrentItems().filter(i => i.id !== id);
+          saveCurrentMonthData();
+          renderAll();
+          closeItemModal();
+          showToast('🗑️', '已刪除該項目');
+        }
+      );
+    }
+
+    // ==========================================
+    // 6. 家庭共享帳本設定抽屜
+    // ==========================================
+    function handleSyncBadgeClick() {
+      openFamilyModal();
+    }
+
+    function openFamilyModal() {
+      document.getElementById('inputFamilyCode').value = familyCode;
+      updateSyncStatusUI(syncState, syncErrorMessage);
+
+      const backdrop = document.getElementById('familyModalBackdrop');
+      const sheet = document.getElementById('familyModalSheet');
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        backdrop.classList.remove('opacity-0');
+        sheet.classList.remove('translate-y-full');
+      });
+    }
+
+    function closeFamilyModal() {
+      const backdrop = document.getElementById('familyModalBackdrop');
+      const sheet = document.getElementById('familyModalSheet');
+      backdrop.classList.add('opacity-0');
+      sheet.classList.add('translate-y-full');
+      setTimeout(() => {
+        backdrop.classList.add('hidden');
+      }, 280);
+    }
+
+    function saveFamilyCodeForm(e) {
+      e.preventDefault();
+      const rawCode = document.getElementById('inputFamilyCode').value;
+      const newCode = sanitizeFamilyCode(rawCode);
+      if (newCode === familyCode) {
+        closeFamilyModal();
+        return;
+      }
+
+      familyCode = newCode;
+      localStorage.setItem(FAMILY_CODE_KEY, familyCode);
+      document.getElementById('headerFamilyCodeLabel').textContent = familyCode;
+
+      // 更新網址列參數方便加入書籤
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('home', familyCode);
+        window.history.replaceState({}, '', url);
+      } catch (err) {}
+
+      isInitialLoadDone = false;
+      loadFromLocalStorage();
+      renderAll();
+      subscribeToCurrentMonthCloud();
+      closeFamilyModal();
+      showToast('🏠', `已切換至帳本「${familyCode}」`);
+    }
+
+    function copyShareLink() {
+      let shareUrl = '';
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('home', familyCode);
+        shareUrl = url.toString();
+      } catch (e) {
+        shareUrl = `${window.location.origin}${window.location.pathname}?home=${encodeURIComponent(familyCode)}`;
+      }
+
+      const tempInput = document.createElement('textarea');
+      tempInput.value = shareUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      tempInput.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('🔗', `已複製「${familyCode}」共享連結！`);
+      } catch (err) {
+        showToast('⚠️', '複製失敗，請手動分享網址');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    async function forceSyncToCloud() {
+      const key = getMonthKey(currentYear, currentMonth);
+      await syncMonthToCloud(key, getCurrentItems(), false);
+      if (syncState === 'synced') {
+        showToast('☁️', '已強制同步至 Firestore 雲端！');
+      }
+    }
+
+    // ==========================================
+    // 7. 匯出 / 複製文字對帳報表 (LINE 分享友善)
+    // ==========================================
+    // 6. 匯出 / 複製文字對帳報表 (LINE 分享友善)
+    // ==========================================
+    function openReportModal() {
+      const items = getCurrentItems();
+      const paidItems = items.filter(i => i.paid);
+      const unpaidItems = items.filter(i => !i.paid);
+
+      const totalPlanned = items.reduce((s, i) => s + (Number(i.planned) || 0), 0);
+      const totalActualPaid = paidItems.reduce((s, i) => s + (Number(i.actual) || 0), 0);
+      const remainingPlanned = unpaidItems.reduce((s, i) => s + (Number(i.planned) || 0), 0);
+
+      let lines = [];
+      lines.push(`🏡【可愛小屋・${currentYear}年${currentMonth}月 固定支出對帳單】`);
+      lines.push(`📊 進度：已繳 ${paidItems.length} / ${items.length} 項`);
+      lines.push(`📝 預計總支出：${formatCurrency(totalPlanned)}`);
+      lines.push(`💸 實際已繳清：${formatCurrency(totalActualPaid)}`);
+      lines.push(`⏳ 待繳剩餘估：${formatCurrency(remainingPlanned)}`);
+      lines.push(`-------------------------`);
+
+      if (unpaidItems.length > 0) {
+        lines.push(`⬜【待繳項目 (${unpaidItems.length})】`);
+        unpaidItems.forEach(i => {
+          const cat = CATEGORIES.find(c => c.id === i.category) || CATEGORIES[6];
+          lines.push(`• ${cat.emoji} ${i.name}：${formatCurrency(i.planned)} (${i.due})`);
+        });
+        lines.push(``);
+      }
+
+      if (paidItems.length > 0) {
+        lines.push(`✅【已繳項目 (${paidItems.length})】`);
+        paidItems.forEach(i => {
+          const cat = CATEGORIES.find(c => c.id === i.category) || CATEGORIES[6];
+          lines.push(`• ${cat.emoji} ${i.name}：${formatCurrency(i.actual)}`);
+        });
+      }
+
+      document.getElementById('reportTextArea').value = lines.join('\n');
+
+      const backdrop = document.getElementById('reportModalBackdrop');
+      const sheet = document.getElementById('reportModalSheet');
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        backdrop.classList.remove('opacity-0');
+        sheet.classList.remove('translate-y-full');
+      });
+    }
+
+    function closeReportModal() {
+      const backdrop = document.getElementById('reportModalBackdrop');
+      const sheet = document.getElementById('reportModalSheet');
+      backdrop.classList.add('opacity-0');
+      sheet.classList.add('translate-y-full');
+      setTimeout(() => {
+        backdrop.classList.add('hidden');
+      }, 280);
+    }
+
+    function copyReportText() {
+      const textarea = document.getElementById('reportTextArea');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('📋', '已複製對帳單！快去貼給家人吧 💕');
+        closeReportModal();
+      } catch (err) {
+        showToast('⚠️', '複製失敗，請手動選取文字複製');
+      }
+    }
+
+    // ==========================================
+    // 7. 自訂對話框與 Toast 提示
+    // ==========================================
+    function openCustomConfirm(emoji, title, desc, onConfirm) {
+      document.getElementById('confirmEmoji').textContent = emoji;
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmDesc').textContent = desc;
+      confirmCallback = onConfirm;
+
+      const overlay = document.getElementById('customConfirmOverlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function closeCustomConfirm(confirmed) {
+      const overlay = document.getElementById('customConfirmOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      if (confirmed && typeof confirmCallback === 'function') {
+        confirmCallback();
+      }
+      confirmCallback = null;
+    }
+
+    let toastTimer = null;
+    function showToast(icon, text) {
+      const toast = document.getElementById('toastMsg');
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastText').textContent = text;
+      toast.classList.remove('opacity-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    // 將 HTML 內聯 onclick 所需函式掛載到 window 物件（因為使用了 type="module"）
+    window.changeMonth = changeMonth;
+    window.copyFromPrevMonth = copyFromPrevMonth;
+    window.setStatusFilter = setStatusFilter;
+    window.setCategoryFilter = setCategoryFilter;
+    window.resetFilters = resetFilters;
+    window.togglePaid = togglePaid;
+    window.openItemModal = openItemModal;
+    window.closeItemModal = closeItemModal;
+    window.selectModalCategory = selectModalCategory;
+    window.toggleModalPaidState = toggleModalPaidState;
+    window.copyPlannedToActual = copyPlannedToActual;
+    window.saveItemForm = saveItemForm;
+    window.confirmDeleteItem = confirmDeleteItem;
+    window.openReportModal = openReportModal;
+    window.closeReportModal = closeReportModal;
+    window.copyReportText = copyReportText;
+    window.openFamilyModal = openFamilyModal;
+    window.closeFamilyModal = closeFamilyModal;
+    window.handleSyncBadgeClick = handleSyncBadgeClick;
+    window.saveFamilyCodeForm = saveFamilyCodeForm;
+    window.copyShareLink = copyShareLink;
+    window.forceSyncToCloud = forceSyncToCloud;
+    window.closeCustomConfirm = closeCustomConfirm;
+
+    // 啟動應用程式
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
